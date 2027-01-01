@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="目標ビンゴ">
+<title>目標ビンゴ</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef4f1;--card:#fff;--ink:#16332c;--line:#a9c4ba;--stamp:#d6336c;--win:#ffe37a}
+@media (prefers-color-scheme:dark){:root{--bg:#10201c;--card:#1a312b;--ink:#e6f2ed;--line:#3f6156;--stamp:#ff6b9d;--win:#6b5a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN",system-ui,sans-serif;
+padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:480px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.05rem;margin:28px 0 8px}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+input[type=text],input[type=date],textarea{width:100%;margin:4px 0 12px}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0}
+.cell{aspect-ratio:1;position:relative;overflow:hidden;font-size:.85rem;padding:6px;overflow-wrap:anywhere;border-width:2px}
+.cell.win{background:var(--win)}
+.cell.done::after{content:"達成";position:absolute;inset:18%;display:grid;place-items:center;border:4px double var(--stamp);border-radius:50%;color:var(--stamp);font-weight:bold;font-size:1.2rem;transform:rotate(-14deg);opacity:.75}
+.reward{background:var(--card);border-radius:8px;padding:10px;margin-bottom:8px}
+.reward.got{outline:3px solid var(--stamp)}
+dialog{background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;width:92%;max-width:420px}
+li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>目標ビンゴ</h1><select id="year" aria-label="年"></select></header>
+<div id="board"></div>
+<p id="status"></p>
+<h2>ご褒美</h2><div id="rewards"></div>
+<h2>この年の実績</h2><ul id="log"></ul>
+<h2>バックアップ</h2>
+<button id="copy">データをコピー</button> <button id="restore">貼り付けて復元</button>
+<textarea id="backup" rows="3" placeholder="復元するときはここに貼り付け"></textarea>
+<dialog id="dlg">
+<label>目標<input type="text" id="goal"></label>
+<label><input type="checkbox" id="done"> 達成した</label><br><br>
+<label>達成日<input type="date" id="date"></label>
+<label>ひとことメモ<textarea id="memo" rows="3"></textarea></label>
+<button id="save">保存する</button> <button id="cancel">閉じる</button>
+</dialog>
+</main>
+<script>
+const KEY='goal-bingo-v1';
+const $=id=>document.getElementById(id);
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const now=new Date();
+const pad=n=>String(n).padStart(2,'0');
+const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const blank=()=>({cells:Array.from({length:9},()=>({goal:'',done:false,date:'',memo:''})),rewards:['','',''],claimed:[false,false,false]});
+let data={};
+try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){alert('保存データを読み込めませんでした')}
+let year=String(now.getFullYear()),editing=0;
+const cur=()=>data[year]||(data[year]=blank());
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('保存できませんでした')}}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
+function render(){
+  const y=cur();
+  const years=new Set([...Object.keys(data),String(now.getFullYear()),String(now.getFullYear()+1)]);
+  $('year').replaceChildren(...[...years].sort().map(v=>{const o=el('option',v+'年');o.value=v;return o}));
+  $('year').value=year;
+  const wins=LINES.filter(l=>l.every(i=>y.cells[i].done));
+  const full=y.cells.every(c=>c.done);
+  $('board').replaceChildren(...y.cells.map((c,i)=>{
+    const b=el('button',c.goal||'＋','cell'+(c.done?' done':'')+(wins.some(l=>l.includes(i))?' win':''));
+    b.onclick=()=>{editing=i;$('goal').value=c.goal;$('done').checked=c.done;$('date').value=c.date;$('memo').value=c.memo;$('dlg').showModal()};
+    return b;
+  }));
+  $('status').textContent=`${y.cells.filter(c=>c.done).length}/9マス達成、${wins.length}ライン`;
+  const got=[wins.length>=1,wins.length>=3,full];
+  $('rewards').replaceChildren(...['1ライン','3ライン','フル'].map((name,i)=>{
+    const d=el('div','','reward'+(got[i]?' got':''));
+    const input=el('input');input.type='text';input.value=y.rewards[i];input.placeholder='ご褒美を入力';
+    input.onchange=()=>{y.rewards[i]=input.value;save()};
+    d.append(el('b',name+(got[i]?'　獲得！':'')),input);
+    if(got[i]){
+      const l=el('label'),c=el('input');c.type='checkbox';c.checked=y.claimed[i];
+      c.onchange=()=>{y.claimed[i]=c.checked;save()};
+      l.append(c,' 受け取った');d.append(l);
+    }
+    return d;
+  }));
+  const done=y.cells.filter(c=>c.done).sort((a,b)=>a.date.localeCompare(b.date));
+  $('log').replaceChildren(...(done.length?done.map(c=>el('li',`${c.date}　${c.goal}${c.memo?'（'+c.memo+'）':''}`)):[el('li','達成したマスがここに並びます')]));
+}
+$('year').onchange=e=>{year=e.target.value;render()};
+$('done').onchange=()=>{if($('done').checked&&!$('date').value)$('date').value=today};
+$('save').onclick=()=>{
+  const done=$('done').checked;
+  cur().cells[editing]={goal:$('goal').value.trim(),done,date:done?$('date').value||today:'',memo:$('memo').value.trim()};
+  save();$('dlg').close();render();
+};
+$('cancel').onclick=()=>$('dlg').close();
+$('copy').onclick=async()=>{
+  const text=JSON.stringify(data);
+  try{await navigator.clipboard.writeText(text);alert('コピーしました。メモアプリに貼って保管してください')}
+  catch(e){$('backup').value=text;$('backup').select()}
+};
+$('restore').onclick=()=>{
+  try{
+    const d=JSON.parse($('backup').value);
+    const ok=Object.values(d).every(y=>y.cells.length===9&&y.rewards.length===3&&y.claimed.length===3);
+    if(!ok)throw 0;
+    if(confirm('今のデータを上書きします。よろしいですか？')){data=d;save();render();$('backup').value=''}
+  }catch(e){alert('データの形式が正しくありません。コピーした全文を貼り付けてください')}
+};
+render();
+</script>
+</body>
+</html>
