@@ -28,18 +28,25 @@ dialog{background:var(--bg);color:var(--ink);border:2px solid var(--line);border
 li{margin-bottom:6px}
   #rewards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #rewards input{padding:6px}
+#fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));border-radius:28px;padding:12px 18px;box-shadow:0 2px 8px #0005}
+main{padding-bottom:72px}
 </style>
 </head>
 <body>
 <main>
-<header><h1>目標ビンゴ</h1><select id="year" aria-label="年"></select></header>
+<header><h1>目標ビンゴ</h1><b id="yearLabel"></b></header>
 <h2>ご褒美</h2><div id="rewards"></div>
 <div id="board"></div>
 <p id="status"></p>
 <h2>この年の実績</h2><ul id="log"></ul>
+<button id="fab">📅 年・保存</button>
+<dialog id="menu">
+<h2>年を選ぶ</h2><select id="year" aria-label="年"></select>
 <h2>バックアップ</h2>
 <button id="copy">データをコピー</button> <button id="restore">貼り付けて復元</button>
 <textarea id="backup" rows="3" placeholder="復元するときはここに貼り付け"></textarea>
+<p><button id="close">閉じる</button></p>
+</dialog>
 <dialog id="dlg">
 <label>目標<input type="text" id="goal"></label>
 <label><input type="checkbox" id="done"> 達成した</label><br><br>
@@ -91,7 +98,9 @@ function render(){
   const done=y.cells.filter(c=>c.done).sort((a,b)=>a.date.localeCompare(b.date));
   $('log').replaceChildren(...(done.length?done.map(c=>el('li',`${c.date}　${c.goal}${c.memo?'（'+c.memo+'）':''}`)):[el('li','達成したマスがここに並びます')]));
 }
-$('year').onchange=e=>{year=e.target.value;render()};
+$('fab').onclick=()=>$('menu').showModal();
+$('close').onclick=()=>$('menu').close();
+  $('year').onchange=e=>{year=e.target.value;render()};
 $('done').onchange=()=>{if($('done').checked&&!$('date').value)$('date').value=today};
 $('save').onclick=()=>{
   const done=$('done').checked;
