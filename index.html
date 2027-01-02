@@ -26,14 +26,16 @@ input[type=text],input[type=date],textarea{width:100%;margin:4px 0 12px}
 .reward.got{outline:3px solid var(--stamp)}
 dialog{background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;width:92%;max-width:420px}
 li{margin-bottom:6px}
+  #rewards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#rewards input{padding:6px}
 </style>
 </head>
 <body>
 <main>
 <header><h1>目標ビンゴ</h1><select id="year" aria-label="年"></select></header>
+<h2>ご褒美</h2><div id="rewards"></div>
 <div id="board"></div>
 <p id="status"></p>
-<h2>ご褒美</h2><div id="rewards"></div>
 <h2>この年の実績</h2><ul id="log"></ul>
 <h2>バックアップ</h2>
 <button id="copy">データをコピー</button> <button id="restore">貼り付けて復元</button>
