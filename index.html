@@ -33,6 +33,9 @@ li{margin-bottom:6px}
 #fab{position:static;display:block;width:auto;height:auto;margin:24px 0 0 auto;border-radius:28px;padding:12px 18px;font-size:1rem}
 #fab{background:transparent;border:1px solid var(--line);box-shadow:none;opacity:.8}
 #fab{border-radius:4px;font-size:.8rem;padding:8px 12px;background:var(--bg);opacity:1}
+#menu{width:100%;max-width:100%;margin:auto 0 0;border-radius:16px 16px 0 0;border-width:1px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+#menu[open]{animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
 </style>
 </head>
 <body>
@@ -48,7 +51,6 @@ li{margin-bottom:6px}
 <h2>バックアップ</h2>
 <button id="copy">データをコピー</button> <button id="restore">貼り付けて復元</button>
 <textarea id="backup" rows="3" placeholder="復元するときはここに貼り付け"></textarea>
-<p><button id="close">閉じる</button></p>
 </dialog>
 <dialog id="dlg">
 <label>目標<input type="text" id="goal"></label>
@@ -102,7 +104,7 @@ function render(){
   $('log').replaceChildren(...(done.length?done.map(c=>el('li',`${c.date}　${c.goal}${c.memo?'（'+c.memo+'）':''}`)):[el('li','達成したマスがここに並びます')]));
 }
 $('fab').onclick=()=>$('menu').showModal();
-$('close').onclick=()=>$('menu').close();
+$('menu').onclick=e=>{if(e.target===$('menu')&&e.clientY<$('menu').getBoundingClientRect().top)$('menu').close()};
   $('year').onchange=e=>{year=e.target.value;render()};
 $('done').onchange=()=>{if($('done').checked&&!$('date').value)$('date').value=today};
 $('save').onclick=()=>{
