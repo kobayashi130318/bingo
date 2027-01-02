@@ -38,6 +38,9 @@ li{margin-bottom:6px}
 @keyframes up{from{transform:translateY(100%)}}
 #bar{margin:-16px -16px 0;padding:24px 0 28px;touch-action:none}
 #bar::after{content:"";display:block;width:48px;height:5px;margin:auto;border-radius:3px;background:var(--line)}
+html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
+dialog{overscroll-behavior:contain}
+dialog::backdrop{background:#0008;touch-action:none}
 </style>
 </head>
 <body>
