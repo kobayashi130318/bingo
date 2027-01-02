@@ -36,6 +36,8 @@ li{margin-bottom:6px}
 #menu{width:100%;max-width:100%;margin:auto 0 0;border-radius:16px 16px 0 0;border-width:1px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
 #menu[open]{animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(100%)}}
+#bar{padding:4px 0 16px;touch-action:none}
+#bar::after{content:"";display:block;width:48px;height:5px;margin:auto;border-radius:3px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -47,6 +49,7 @@ li{margin-bottom:6px}
 <h2>この年の実績</h2><ul id="log"></ul>
 <button id="fab">ビンゴメニュー</button>
 <dialog id="menu">
+<div id="bar"></div>
 <h2>年を選ぶ</h2><select id="year" aria-label="年"></select>
 <h2>バックアップ</h2>
 <button id="copy">データをコピー</button> <button id="restore">貼り付けて復元</button>
@@ -127,6 +130,12 @@ $('restore').onclick=()=>{
   }catch(e){alert('データの形式が正しくありません。コピーした全文を貼り付けてください')}
 };
 render();
+let startY=null;
+const reset=()=>{startY=null;$('menu').style.transform=''};
+$('bar').onpointerdown=e=>{startY=e.clientY;$('bar').setPointerCapture(e.pointerId)};
+$('bar').onpointermove=e=>{if(startY!==null)$('menu').style.transform=`translateY(${Math.max(0,e.clientY-startY)}px)`};
+$('bar').onpointerup=e=>{if(startY!==null&&e.clientY-startY>80)$('menu').close();reset()};
+$('bar').onpointercancel=reset;
 </script>
 </body>
 </html>
